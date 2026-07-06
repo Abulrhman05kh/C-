@@ -1,0 +1,118 @@
+-- Data cleaning project
+-- 1. Remove Duplicates
+-- 2. Standarize the data
+-- 3. Null or missing values
+-- 4. Remove any column
+
+Select * 
+From cleaning;
+ 
+Create table cleaning_data
+Like cleaning;
+Select* 
+From cleaning_data;
+-- Put the same table but without the data and then copy the data from the original table "cleaning" to keep the original in safe and comparing it togother
+Insert cleaning_data
+Select*
+From cleaning;
+With duplicate_cte As
+(
+Select*,
+Row_Number() Over(
+Partition by ticket_id , customer_message , agent_response , issue_category 
+, customer_sentiment , resolution_status , response_time_minutes 
+, customer_rating , order_value_usd , customer_tenure_years) As row_num
+From cleaning_data
+)
+Delete
+From duplicate_cte
+Where row_num > 1;
+
+CREATE TABLE `cleaning_data2` (
+  `ticket_id` text,
+  `customer_message` text,
+  `agent_response` text,
+  `issue_category` text,
+  `customer_sentiment` text,
+  `resolution_status` text,
+  `response_time_minutes` int DEFAULT NULL,
+  `customer_rating` text,
+  `order_value_usd` text,
+  `customer_tenure_years` double DEFAULT NULL , 
+  `row_num` INT
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+Select * 
+From cleaning_data2
+Where row_num > 1;
+
+Insert into cleaning_data2
+Select*,
+Row_Number() Over(Partition by ticket_id , customer_message , agent_response , issue_category 
+, customer_sentiment , resolution_status , response_time_minutes 
+, customer_rating , order_value_usd , customer_tenure_years) As row_num
+From cleaning;
+
+Delete 
+From cleaning_data2
+Where row_num > 1;
+
+Select* 
+From cleaning_data2;
+
+-- Standarization
+
+Select ticket_id , Trim(ticket_id)
+From cleaning_data2;
+
+Update cleaning_data2
+Set ticket_id = trim(ticket_id);
+
+Select *
+From cleaning_data2
+Where customer_message Like 'I returned%';
+
+Update cleaning_data2
+Set customer_message = 'I returned the item but no refund'
+Where customer_message Like 'I returned%' or '' or
+customer_message = Trim(Trailing '.' From customer_message);
+
+Select customer_message
+From cleaning_data2;
+
+Update cleaning_data2
+Set resolution_status = 'pending'
+Where resolution_status Like 'penin%' or '';
+
+Select resolution_status
+From cleaning_data2;
+
+Select * 
+From cleaning_data2;
+
+-- null at Cx-rating , cx-tenure , missing at cx-rating and order-value
+
+Update cleaning_data2
+Set customer_rating = '1'
+Where customer_rating Like '' ;
+
+Select customer_rating
+From cleaning_data2;
+
+-- null values we can keep it if we don't have a substitute or remove it 
+
+Update cleaning_data2
+Set order_value_usd = '0'
+Where order_value_usd Like '';
+
+Select order_value_usd
+From cleaning_data2;
+
+-- When we don't know the order value and the problem is no refund we check the order and test refund and if we can't find the customer order we put zero on his order value
+
+Select *
+From cleaning_data2;
+
+Alter table cleaning_data2
+Drop Column row_num;
+
